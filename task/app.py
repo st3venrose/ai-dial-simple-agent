@@ -17,7 +17,6 @@ DIAL_ENDPOINT = "https://ai-proxy.lab.epam.com"
 API_KEY = os.getenv('DIAL_API_KEY')
 
 def main():
-    #TODO:
     # 1. Create UserClient
     # 2. Create DialClient with all tools (WebSearchTool, GetUserByIdTool, SearchUsersTool, CreateUserTool, UpdateUserTool, DeleteUserTool)
     # 3. Create Conversation and add there first System message with SYSTEM_PROMPT (you need to write it in task.prompts#SYSTEM_PROMPT)
@@ -26,11 +25,48 @@ def main():
     #    - Add User message to Conversation
     #    - Call DialClient with conversation history
     #    - Add Assistant message to Conversation and print its content
-    raise NotImplementedError()
+    user_client = UserClient()
+    tools = [
+        WebSearchTool(api_key=API_KEY, endpoint=DIAL_ENDPOINT),
+        GetUserByIdTool(user_client=user_client),
+        SearchUsersTool(user_client=user_client),
+        CreateUserTool(user_client=user_client),
+        UpdateUserTool(user_client=user_client),
+        DeleteUserTool(user_client=user_client),
+    ]
+    dial_client = DialClient(
+        endpoint=DIAL_ENDPOINT,
+        deployment_name="gpt-4o",
+        api_key=API_KEY,
+        tools=tools
+    )
+    conversation = Conversation()
+    conversation.add_message(Message(role=Role.SYSTEM, content=SYSTEM_PROMPT.strip()))
+
+    while True:
+        try:
+            user_input = input("> ").strip()
+            if user_input.lower() in {"exit", "quit"}:
+                print("Exiting...")
+                break
+            if not user_input:
+                continue
+
+            conversation.add_message(Message(role=Role.USER, content=user_input))
+            assistant_msg = dial_client.get_completion(conversation.messages, print_request=False)
+            conversation.add_message(assistant_msg)
+            print(f"\nAssistant: {assistant_msg.content}\n")
+        except (KeyboardInterrupt, EOFError):
+            print("\nInterrupted. Exiting...")
+            break
+        except Exception as e:
+            print(f"Error: {e}")
 
 
 main()
 
-#TODO:
 # Request sample:
-# Add Andrej Karpathy as a new user
+# 1.:
+# Add Andrej Karpathy as a new user, about him: I like travelling. My email: 123@gmail.com
+# 2.:
+# Get user by id: 100
